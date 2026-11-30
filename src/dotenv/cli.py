@@ -233,7 +233,14 @@ def run_command(command: List[str], env: Dict[str, str]) -> None:
     # copy the current environment variables and add the vales from
     # `env`
     cmd_env = os.environ.copy()
-    cmd_env.update(env)
+    if sys.platform == "win32":
+        # Windows environment names are case-insensitive and `os.environ`
+        # normalizes them to uppercase. Do the same for the added names so
+        # that e.g. `Path` overrides the inherited `PATH` instead of
+        # coexisting with it in this plain dict.
+        cmd_env.update({k.upper(): v for k, v in env.items()})
+    else:
+        cmd_env.update(env)
 
     if sys.platform == "win32":
         # Resolve the command as suggested in Python's docs
