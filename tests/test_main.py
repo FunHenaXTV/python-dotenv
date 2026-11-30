@@ -948,3 +948,24 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_rewrite_fsyncs_before_replace(dotenv_path):
+    calls = []
+    real_fsync, real_replace = os.fsync, os.replace
+
+    def fake_fsync(fd):
+        calls.append("fsync")
+        real_fsync(fd)
+
+    def fake_replace(src, dst):
+        calls.append("replace")
+        real_replace(src, dst)
+
+    with mock.patch("dotenv.main.os.fsync", fake_fsync), mock.patch(
+        "dotenv.main.os.replace", fake_replace
+    ):
+        dotenv.set_key(dotenv_path, "a", "b")
+
+    assert calls.index("fsync") < calls.index("replace")
+    assert dotenv_path.read_text() == "a='b'\n"
