@@ -950,16 +950,19 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     assert result == expected
 
 
-def test_find_dotenv_no_existing_frame_file(tmp_path, monkeypatch):
+def test_find_dotenv_no_existing_frame_file(tmp_path):
     """Regression test for #499: no AssertionError when no frame file exists."""
     (tmp_path / ".env").write_text("A=1")
-    monkeypatch.chdir(tmp_path)
-    code = compile(
-        "import dotenv\nresult = dotenv.find_dotenv()", "<nonexistent>", "exec"
+    # The calling script no longer exists when find_dotenv looks for it.
+    script = tmp_path / "script.py"
+    script.write_text(
+        "import os, dotenv\nos.unlink(__file__)\nprint(dotenv.find_dotenv())\n"
     )
-    namespace = {}
-    with mock.patch("sys.gettrace", return_value=None):
-        exec(code, namespace)
-    assert namespace["result"] == str(tmp_path.resolve() / ".env") or namespace[
-        "result"
-    ] == str(tmp_path / ".env")
+    result = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert os.path.samefile(result.stdout.strip(), tmp_path / ".env")
