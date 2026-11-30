@@ -5,6 +5,7 @@ import pathlib
 import stat
 import sys
 import tempfile
+import threading
 from collections import OrderedDict
 from contextlib import contextmanager
 from typing import IO, Dict, Iterable, Iterator, Mapping, Optional, Tuple, Union
@@ -406,16 +407,20 @@ def find_dotenv(
         path = os.getcwd()
     else:
         # will work for .py files
+        # Skip frames from this file, from the threading module (when called
+        # directly as a thread target) and from non-existent files.
+        skipped = {__file__, getattr(threading, "__file__", None)}
         frame = sys._getframe()
-        current_file = __file__
-
-        while frame.f_code.co_filename == current_file or not os.path.exists(
-            frame.f_code.co_filename
+        while frame is not None and (
+            frame.f_code.co_filename in skipped
+            or not os.path.exists(frame.f_code.co_filename)
         ):
-            assert frame.f_back is not None
             frame = frame.f_back
-        frame_filename = frame.f_code.co_filename
-        path = os.path.dirname(os.path.abspath(frame_filename))
+        if frame is None:
+            # No suitable caller found
+            path = os.getcwd()
+        else:
+            path = os.path.dirname(os.path.abspath(frame.f_code.co_filename))
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
