@@ -232,6 +232,9 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+To use a literal `${...}` without expansion, escape the dollar sign with a
+backslash: `VAR=\${NOT_EXPANDED}` gives `${NOT_EXPANDED}`.
+
 ## Related Projects
 
 - [environs](https://github.com/sloria/environs)

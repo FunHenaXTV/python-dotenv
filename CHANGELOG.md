@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Allow escaping variable expansion with a backslash: `\${VAR}` is now read as the literal `${VAR}` ([#422]).
 
 ### Fixed
 
