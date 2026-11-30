@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- CLI: add `--follow-symlinks` option to `dotenv set` and `dotenv unset` (#541).
 
 ### Fixed
 
