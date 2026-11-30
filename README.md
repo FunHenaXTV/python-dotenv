@@ -167,6 +167,23 @@ $ dotenv run -- python foo.py
 
 Run `dotenv --help` for more information about the options and subcommands.
 
+### Shell completion
+
+The CLI is built with [Click](https://click.palletsprojects.com/en/stable/shell-completion/),
+which provides tab completion for Bash, Zsh and Fish. Add the matching line to your
+shell's startup file:
+
+```shell
+# Bash (~/.bashrc)
+eval "$(_DOTENV_COMPLETE=bash_source dotenv)"
+
+# Zsh (~/.zshrc)
+eval "$(_DOTENV_COMPLETE=zsh_source dotenv)"
+
+# Fish (~/.config/fish/completions/dotenv.fish)
+_DOTENV_COMPLETE=fish_source dotenv | source
+```
+
 ## File format
 
 The format is not formally specified and still improves over time. That being

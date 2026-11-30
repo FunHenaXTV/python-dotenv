@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Document shell completion for the `dotenv` CLI (#353).
 
 ### Fixed
 
