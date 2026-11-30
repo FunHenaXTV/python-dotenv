@@ -33,3 +33,8 @@ def test_parse_variables(value, expected):
     result = parse_variables(value)
 
     assert list(result) == expected
+
+
+def test_resolve_none_value_uses_default():
+    assert Variable(name="A", default="fallback").resolve({"A": None}) == "fallback"
+    assert Variable(name="A", default=None).resolve({"A": None}) == ""
