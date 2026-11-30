@@ -948,3 +948,18 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_find_dotenv_no_existing_frame_file(tmp_path, monkeypatch):
+    """Regression test for #499: no AssertionError when no frame file exists."""
+    (tmp_path / ".env").write_text("A=1")
+    monkeypatch.chdir(tmp_path)
+    code = compile(
+        "import dotenv\nresult = dotenv.find_dotenv()", "<nonexistent>", "exec"
+    )
+    namespace = {}
+    with mock.patch("sys.gettrace", return_value=None):
+        exec(code, namespace)
+    assert namespace["result"] == str(tmp_path.resolve() / ".env") or namespace[
+        "result"
+    ] == str(tmp_path / ".env")
