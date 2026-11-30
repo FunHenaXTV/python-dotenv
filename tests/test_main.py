@@ -955,10 +955,10 @@ def test_find_dotenv_dir(tmp_path):
     sub = tmp_path / "a" / "b"
     sub.mkdir(parents=True)
 
-    assert find_dotenv(dir=sub) == str(tmp_path / ".env")
-    assert find_dotenv(dir=str(sub)) == str(tmp_path / ".env")
+    assert dotenv.find_dotenv(dir=sub) == str(tmp_path / ".env")
+    assert dotenv.find_dotenv(dir=str(sub)) == str(tmp_path / ".env")
 
 
 def test_find_dotenv_dir_not_found(tmp_path):
     with pytest.raises(IOError):
-        find_dotenv("nonexistent.env", raise_error_if_not_found=True, dir=tmp_path)
+        dotenv.find_dotenv("nonexistent.env", raise_error_if_not_found=True, dir=tmp_path)
