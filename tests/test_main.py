@@ -591,6 +591,41 @@ def test_find_dotenv_found(tmp_path):
     assert result == str(dotenv_path)
 
 
+def test_find_dotenv_dir(tmp_path, monkeypatch):
+    start = tmp_path / "a" / "b"
+    start.mkdir(parents=True)
+    (tmp_path / "a" / ".env").write_text("a=x\n")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    assert dotenv.find_dotenv(dir=start) == str(tmp_path / "a" / ".env")
+    assert dotenv.find_dotenv(dir=str(start), usecwd=True) == str(
+        tmp_path / "a" / ".env"
+    )
+    # Without `dir`, the working directory is still used.
+    assert dotenv.find_dotenv(usecwd=True) == ""
+
+
+def test_find_dotenv_dir_not_found(tmp_path):
+    with pytest.raises(IOError):
+        dotenv.find_dotenv(dir=tmp_path / "missing")
+
+    assert dotenv.find_dotenv(dir=tmp_path / "..", filename="nope.env") == ""
+    with pytest.raises(IOError):
+        dotenv.find_dotenv("nope.env", raise_error_if_not_found=True, dir=tmp_path)
+
+
+def test_find_dotenv_dir_expands_user(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".env").write_text("a=x\n")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+    assert dotenv.find_dotenv(dir="~") == str(home / ".env")
+
+
 def test_find_dotenv_expands_user(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()

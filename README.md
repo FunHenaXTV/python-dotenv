@@ -139,6 +139,18 @@ Optional flags:
 - `-o` to override existing variables.
 - `-v` for increased verbosity.
 
+### Search from a specific directory
+
+`find_dotenv` looks for `.env` in the directory of the calling file (or the
+current working directory) and its parents. Pass `dir` to start the search
+somewhere else:
+
+```python
+from dotenv import find_dotenv, load_dotenv
+
+load_dotenv(find_dotenv(dir="/path/to/project"))
+```
+
 ### Disable load_dotenv
 
 Set `PYTHON_DOTENV_DISABLED=1` to disable `load_dotenv()` from loading .env

@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- `find_dotenv` accepts an optional `dir` argument to start the search from a given directory instead of the calling file's directory or the working directory ([upstream issue](https://github.com/theskumar/python-dotenv/issues/494))
 
 ### Fixed
 
