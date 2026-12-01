@@ -238,6 +238,49 @@ def test_rewrite_reports_original_error_when_cleanup_fails(dotenv_path, caplog):
     ]
 
 
+@pytest.mark.parametrize("operation", ["set", "unset"])
+def test_set_and_unset_key_fsync_before_replace(dotenv_path, operation):
+    dotenv_path.write_text("a=x\nb=y\n")
+    calls = []
+    real_fsync, real_replace = os.fsync, os.replace
+
+    def fsync(fd):
+        calls.append("fsync")
+        real_fsync(fd)
+
+    def replace(src, dst):
+        calls.append("replace")
+        real_replace(src, dst)
+
+    with mock.patch("dotenv.main.os.fsync", fsync):
+        with mock.patch("dotenv.main.os.replace", replace):
+            if operation == "set":
+                dotenv.set_key(dotenv_path, "a", "z")
+            else:
+                dotenv.unset_key(dotenv_path, "a")
+
+    assert calls[: calls.index("replace")] == ["fsync"]
+    assert dotenv_path.read_text() == (
+        "a='z'\nb=y\n" if operation == "set" else "b=y\n"
+    )
+
+
+def test_set_key_ignores_directory_fsync_failure(dotenv_path):
+    real_fsync = os.fsync
+    calls = []
+
+    def fsync(fd):
+        calls.append(fd)
+        if len(calls) > 1:
+            raise OSError("unsupported")
+        real_fsync(fd)
+
+    with mock.patch("dotenv.main.os.fsync", fsync):
+        dotenv.set_key(dotenv_path, "a", "b")
+
+    assert dotenv_path.read_text() == "a='b'\n"
+
+
 def test_set_key_missing_directory(tmp_path):
     dotenv_path = tmp_path / "nx_dir" / ".env"
 
