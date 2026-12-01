@@ -5,6 +5,7 @@ import pathlib
 import stat
 import sys
 import tempfile
+import types
 from collections import OrderedDict
 from contextlib import contextmanager
 from typing import IO, Dict, Iterable, Iterator, Mapping, Optional, Tuple, Union
@@ -406,16 +407,21 @@ def find_dotenv(
         path = os.getcwd()
     else:
         # will work for .py files
-        frame = sys._getframe()
+        frame: Optional[types.FrameType] = sys._getframe()
         current_file = __file__
 
-        while frame.f_code.co_filename == current_file or not os.path.exists(
-            frame.f_code.co_filename
+        while frame is not None and (
+            frame.f_code.co_filename == current_file
+            or not os.path.exists(frame.f_code.co_filename)
         ):
-            assert frame.f_back is not None
             frame = frame.f_back
-        frame_filename = frame.f_code.co_filename
-        path = os.path.dirname(os.path.abspath(frame_filename))
+
+        if frame is None:
+            # No caller outside this module, e.g. when `load_dotenv` is a
+            # thread's target function.
+            path = os.getcwd()
+        else:
+            path = os.path.dirname(os.path.abspath(frame.f_code.co_filename))
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)

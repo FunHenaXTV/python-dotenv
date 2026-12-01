@@ -6,6 +6,7 @@ import stat
 import subprocess
 import sys
 import textwrap
+import threading
 from unittest import mock
 
 import pytest
@@ -589,6 +590,19 @@ def test_find_dotenv_found(tmp_path):
     result = dotenv.find_dotenv(usecwd=True)
 
     assert result == str(dotenv_path)
+
+
+def test_load_dotenv_as_thread_target_uses_cwd(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("THREAD_TARGET_VAR=found\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("THREAD_TARGET_VAR", raising=False)
+
+    thread = threading.Thread(target=dotenv.load_dotenv)
+    thread.start()
+    thread.join()
+
+    assert os.environ["THREAD_TARGET_VAR"] == "found"
+    monkeypatch.delenv("THREAD_TARGET_VAR")
 
 
 def test_find_dotenv_expands_user(tmp_path, monkeypatch):
