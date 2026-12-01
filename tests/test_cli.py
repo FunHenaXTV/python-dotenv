@@ -225,6 +225,36 @@ def test_unset_read_only_directory(cli, tmp_path):
     assert dotenv_path.read_text() == "a=b\n"
 
 
+symlinks = pytest.mark.skipif(
+    sys.platform == "win32", reason="Creating symlinks needs privileges on Windows."
+)
+
+
+@symlinks
+@pytest.mark.parametrize("command", (["set", "a", "y"], ["unset", "a"]))
+@pytest.mark.parametrize("follow", (True, False, None))
+def test_set_unset_follow_symlinks(cli, tmp_path, command, follow):
+    target = tmp_path / "target.env"
+    target.write_text("a=x\n")
+    link = tmp_path / ".env"
+    link.symlink_to(target)
+    args = ["--file", link, command[0]]
+    if follow:
+        args.append("--follow-symlinks")
+    args += command[1:]
+
+    result = cli.invoke(dotenv_cli, args)
+
+    assert result.exit_code == 0
+    if follow:
+        assert link.is_symlink()
+        expected = "a='y'\n" if command[0] == "set" else ""
+        assert target.read_text() == expected
+    else:
+        assert not link.is_symlink()
+        assert target.read_text() == "a=x\n"
+
+
 def test_get_default_path(tmp_path):
     (tmp_path / ".env").write_text("A=x")
 

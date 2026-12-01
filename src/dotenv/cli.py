@@ -116,19 +116,28 @@ def list_values(ctx: click.Context, output_format: str) -> None:
 @click.pass_context
 @click.argument("key", required=True)
 @click.argument("value", required=True)
-def set_value(ctx: click.Context, key: Any, value: Any) -> None:
+@click.option(
+    "--follow-symlinks",
+    is_flag=True,
+    default=False,
+    help="Update the file a symlinked .env points to instead of replacing the link.",
+)
+def set_value(ctx: click.Context, key: Any, value: Any, follow_symlinks: bool) -> None:
     """
     Store the given key/value.
 
-    This doesn't follow symlinks, to avoid accidentally modifying a file at a
-    potentially untrusted path.
+    By default a symlinked file is replaced by a regular file, to avoid
+    accidentally modifying a file at a potentially untrusted path. Pass
+    --follow-symlinks to update the link target instead.
     """
 
     file = ctx.obj["FILE"]
     quote = ctx.obj["QUOTE"]
     export = ctx.obj["EXPORT"]
     try:
-        success, key, value = set_key(file, key, value, quote, export)
+        success, key, value = set_key(
+            file, key, value, quote, export, follow_symlinks=follow_symlinks
+        )
     except OSError as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)
@@ -157,17 +166,24 @@ def get(ctx: click.Context, key: Any) -> None:
 @cli.command()
 @click.pass_context
 @click.argument("key", required=True)
-def unset(ctx: click.Context, key: Any) -> None:
+@click.option(
+    "--follow-symlinks",
+    is_flag=True,
+    default=False,
+    help="Update the file a symlinked .env points to instead of replacing the link.",
+)
+def unset(ctx: click.Context, key: Any, follow_symlinks: bool) -> None:
     """
     Removes the given key.
 
-    This doesn't follow symlinks, to avoid accidentally modifying a file at a
-    potentially untrusted path.
+    By default a symlinked file is replaced by a regular file, to avoid
+    accidentally modifying a file at a potentially untrusted path. Pass
+    --follow-symlinks to update the link target instead.
     """
     file = ctx.obj["FILE"]
     quote = ctx.obj["QUOTE"]
     try:
-        success, key = unset_key(file, key, quote)
+        success, key = unset_key(file, key, quote, follow_symlinks=follow_symlinks)
     except OSError as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)

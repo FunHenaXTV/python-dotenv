@@ -165,6 +165,17 @@ $ dotenv list --format=json
 $ dotenv run -- python foo.py
 ```
 
+If `.env` is a symlink, `dotenv set` and `dotenv unset` replace the link with a
+regular file by default. Pass `--follow-symlinks` to update the file it points to:
+
+```shell
+$ ln -s ~/shared/app.env .env
+$ dotenv set --follow-symlinks USER foo
+USER=foo
+$ dotenv unset --follow-symlinks USER
+Successfully removed USER
+```
+
 Run `dotenv --help` for more information about the options and subcommands.
 
 ## File format

@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Add a `--follow-symlinks` option to `dotenv set` and `dotenv unset` to update the target of a symlinked `.env` file instead of replacing the link. Without it, behavior is unchanged. See <https://github.com/theskumar/python-dotenv/issues/541>
 
 ### Fixed
 
