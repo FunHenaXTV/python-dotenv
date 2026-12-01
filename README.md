@@ -224,6 +224,9 @@ is the first of the values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+A key declared without a value (`FOO`) counts as undefined here, so `${FOO:-bar}`
+expands to `bar` while `${FOO}` expands to the empty string.
+
 With `load_dotenv(override=False)`, the value of a variable is the first of the
 values defined in the following list:
 

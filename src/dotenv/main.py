@@ -330,6 +330,11 @@ def unset_key(
     return removed, key_to_unset
 
 
+def _defined(values: Mapping[str, Optional[str]]) -> Dict[str, Optional[str]]:
+    """Drop keys declared without a value, so they don't shadow the environment."""
+    return {k: v for k, v in values.items() if v is not None}
+
+
 def resolve_variables(
     values: Iterable[Tuple[str, Optional[str]]],
     override: bool,
@@ -344,9 +349,9 @@ def resolve_variables(
             env: Dict[str, Optional[str]] = {}
             if override:
                 env.update(os.environ)  # type: ignore
-                env.update(new_values)
+                env.update(_defined(new_values))
             else:
-                env.update(new_values)
+                env.update(_defined(new_values))
                 env.update(os.environ)  # type: ignore
             result = "".join(atom.resolve(env) for atom in atoms)
 
