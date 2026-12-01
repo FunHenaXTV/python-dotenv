@@ -948,3 +948,46 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+unreadable_skip = pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="file permissions are not enforced on Windows or for root",
+)
+
+
+@unreadable_skip
+def test_find_dotenv_skips_unreadable_file(tmp_path, caplog):
+    parent_env = tmp_path / ".env"
+    parent_env.write_text("A=parent")
+    child = tmp_path / "child"
+    child.mkdir()
+    child_env = child / ".env"
+    child_env.write_text("A=child")
+    child_env.chmod(0)
+
+    with caplog.at_level(logging.WARNING, logger="dotenv.main"):
+        cwd = os.getcwd()
+        os.chdir(child)
+        try:
+            result = dotenv.find_dotenv(usecwd=True)
+        finally:
+            os.chdir(cwd)
+
+    assert result == str(parent_env)
+    assert str(child_env) in caplog.text
+
+
+@unreadable_skip
+def test_load_dotenv_unreadable_file_is_ignored(tmp_path, caplog):
+    env_file = tmp_path / ".env"
+    env_file.write_text("A=s3cretvalue")
+    env_file.chmod(0)
+
+    with mock.patch.dict(os.environ, {}, clear=True):
+        with caplog.at_level(logging.WARNING, logger="dotenv.main"):
+            assert dotenv.load_dotenv(env_file) is False
+            assert dotenv.dotenv_values(env_file) == {}
+        assert "A" not in os.environ
+    assert str(env_file) in caplog.text
+    assert "s3cretvalue" not in caplog.text
