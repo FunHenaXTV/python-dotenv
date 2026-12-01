@@ -477,3 +477,40 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize("quote_mode", ["always", "auto"])
+def test_set_shell_compatible(cli, dotenv_path, quote_mode):
+    result = cli.invoke(
+        dotenv_cli,
+        [
+            "--file",
+            dotenv_path,
+            "--quote",
+            quote_mode,
+            "set",
+            "--shell-compatible",
+            "a",
+            "it's",
+        ],
+    )
+
+    assert (result.exit_code, result.output) == (0, "a=it's\n")
+    assert dotenv_path.read_text() == 'a="it\'s"\n'
+
+
+def test_set_shell_compatible_omitted(cli, dotenv_path):
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "set", "a", "it's"])
+
+    assert result.exit_code == 0
+    assert dotenv_path.read_text() == "a='it\\'s'\n"
+
+
+def test_set_shell_compatible_unrepresentable(cli, dotenv_path):
+    result = cli.invoke(
+        dotenv_cli, ["--file", dotenv_path, "set", "--shell-compatible", "a", "it's $x"]
+    )
+
+    assert result.exit_code == 2
+    assert "Error:" in result.stderr
+    assert dotenv_path.read_text() == ""

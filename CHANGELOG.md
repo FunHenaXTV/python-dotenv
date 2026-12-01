@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Add `shell_compatible` to `set_key` and `--shell-compatible` to `dotenv set`, which write values containing a single quote double-quoted so that a POSIX shell can `source` the file. Values that can't be written that way raise `ValueError` (exit code 2 in the CLI). Upstream issue: https://github.com/theskumar/python-dotenv/issues/543
 
 ### Fixed
 

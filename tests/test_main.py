@@ -948,3 +948,44 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+@pytest.mark.parametrize("quote_mode", ["always", "auto"])
+@pytest.mark.parametrize("value", ["it's", "I'm a bug :(", "a b 'c' d"])
+def test_set_key_shell_compatible(dotenv_path, quote_mode, value):
+    dotenv.set_key(
+        dotenv_path, "a", value, quote_mode=quote_mode, shell_compatible=True
+    )
+    dotenv.set_key(dotenv_path, "b", "sentinel")
+
+    assert dotenv_path.read_text().splitlines()[0] == f'a="{value}"'
+    assert dotenv.get_key(dotenv_path, "a") == value
+    assert dotenv.get_key(dotenv_path, "b") == "sentinel"
+
+
+@pytest.mark.parametrize("value", ["plain", "a b", "C:\\Users"])
+def test_set_key_shell_compatible_without_single_quote(dotenv_path, value):
+    dotenv.set_key(dotenv_path, "a", value, shell_compatible=True)
+
+    assert dotenv.get_key(dotenv_path, "a") == value
+    assert dotenv_path.read_text().startswith("a='")
+
+
+def test_set_key_shell_compatible_never_quote(dotenv_path):
+    dotenv.set_key(dotenv_path, "a", "it's", quote_mode="never", shell_compatible=True)
+
+    assert dotenv_path.read_text() == "a=it's\n"
+
+
+@pytest.mark.parametrize("value", ['it\'s "x"', "it's $HOME", "it's `x`", "it's\\"])
+def test_set_key_shell_compatible_unrepresentable(dotenv_path, value):
+    with pytest.raises(ValueError):
+        dotenv.set_key(dotenv_path, "a", value, shell_compatible=True)
+
+    assert dotenv_path.read_text() == ""
+
+
+def test_set_key_default_quoting_unchanged_for_single_quote(dotenv_path):
+    dotenv.set_key(dotenv_path, "a", "it's")
+
+    assert dotenv_path.read_text() == "a='it\\'s'\n"

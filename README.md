@@ -154,13 +154,16 @@ file without manually opening it.
 $ pip install "python-dotenv[cli]"
 $ dotenv set USER foo
 $ dotenv set EMAIL foo@example.org
+$ dotenv set --shell-compatible GREETING "I'm here"  # writes GREETING="I'm here"
 $ dotenv list
 USER=foo
 EMAIL=foo@example.org
+GREETING=I'm here
 $ dotenv list --format=json
 {
   "USER": "foo",
-  "EMAIL": "foo@example.org"
+  "EMAIL": "foo@example.org",
+  "GREETING": "I'm here"
 }
 $ dotenv run -- python foo.py
 ```
