@@ -232,6 +232,9 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+With `${name:-default}`, as in POSIX shells, the default is also used when the
+variable is set but empty. `${name}` keeps an empty value empty.
+
 ## Related Projects
 
 - [environs](https://github.com/sloria/environs)

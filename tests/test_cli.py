@@ -477,3 +477,51 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize(
+    "fmt,expected",
+    [
+        ("simple", "a=d\nb=\nc=\n"),
+        ("json", '{\n  "a": "d",\n  "b": "",\n  "c": ""\n}\n'),
+        ("shell", "a=d\nb=''\nc=''\n"),
+        ("export", "export a=d\nexport b=''\nexport c=''\n"),
+    ],
+)
+def test_list_default_for_empty_value(cli, dotenv_path, fmt, expected):
+    dotenv_path.write_text("b=\na=${b:-d}\nc=${b}\n")
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "list", "--format", fmt])
+
+    assert (result.exit_code, result.output) == (0, expected)
+
+
+@pytest.mark.parametrize(
+    "option,existing_value,expected",
+    [
+        ("--override", "", "d\n"),
+        ("--no-override", "", "d\n"),
+        ("--no-override", "env", "env\n"),
+    ],
+)
+def test_run_default_for_empty_value(tmp_path, option, existing_value, expected):
+    (tmp_path / ".env").write_text(
+        "DOTENV_TEST_B=\nDOTENV_TEST_A=${DOTENV_TEST_B:-d}\n"
+    )
+    env = dict(os.environ)
+    env.pop("DOTENV_TEST_A", None)
+    env["DOTENV_TEST_B"] = existing_value
+
+    result = run_dotenv(
+        [
+            "run",
+            option,
+            sys.executable,
+            "-c",
+            "import os; print(os.environ['DOTENV_TEST_A'])",
+        ],
+        cwd=tmp_path,
+        env=env,
+    )
+
+    check_process(result, exit_code=0, stdout=expected)

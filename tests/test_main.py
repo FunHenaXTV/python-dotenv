@@ -891,6 +891,12 @@ def test_dotenv_values_file(dotenv_path):
         ({"b": "c"}, "a=${b:-d}", True, {"a": "c"}),
         # Defined in file
         ({}, "b=c\na=${b}", True, {"a": "c", "b": "c"}),
+        # Empty uses the `:-` default, but not a plain reference
+        ({}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        ({"b": ""}, "a=${b:-d}", True, {"a": "d"}),
+        ({}, "b=\na=${b}", True, {"a": "", "b": ""}),
+        ({}, "b=c\na=${b:-d}", True, {"a": "c", "b": "c"}),
+        ({}, "b\na=${b:-d}", True, {"a": "d", "b": None}),
         # Undefined
         ({}, "a=${b}", True, {"a": ""}),
         ({}, "a=${b:-d}", True, {"a": "d"}),
