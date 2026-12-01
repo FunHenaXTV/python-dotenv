@@ -33,3 +33,19 @@ def test_parse_variables(value, expected):
     result = parse_variables(value)
 
     assert list(result) == expected
+
+
+@pytest.mark.parametrize(
+    "value,escape,expected",
+    [
+        (r"\${a}", True, [Literal("$"), Literal("{a}")]),
+        (
+            r"x\${a}${b}",
+            True,
+            [Literal("x"), Literal("$"), Literal("{a}"), Variable("b", None)],
+        ),
+        (r"\${a}", False, [Literal("\\"), Variable("a", None)]),
+    ],
+)
+def test_parse_variables_escape(value, escape, expected):
+    assert list(parse_variables(value, escape=escape)) == expected
