@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Document using python-dotenv as a pre-commit hook `additional_dependencies` entry in the README, see https://github.com/theskumar/python-dotenv/issues/484
 
 ### Fixed
 
