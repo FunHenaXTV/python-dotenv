@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Add an optional `use_caller_dir` parameter to `find_dotenv` that searches from the calling file's directory even when `__main__` has no `__file__`, as when a script is run from LabVIEW ([#299](https://github.com/theskumar/python-dotenv/issues/299))
 
 ### Fixed
 
