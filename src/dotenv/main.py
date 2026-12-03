@@ -5,7 +5,6 @@ import pathlib
 import stat
 import sys
 import tempfile
-from collections import OrderedDict
 from contextlib import contextmanager
 from typing import IO, Dict, Iterable, Iterator, Mapping, Optional, Tuple, Union
 
@@ -84,11 +83,9 @@ class DotEnv:
         raw_values = self.parse()
 
         if self.interpolate:
-            self._dict = OrderedDict(
-                resolve_variables(raw_values, override=self.override)
-            )
+            self._dict = dict(resolve_variables(raw_values, override=self.override))
         else:
-            self._dict = OrderedDict(raw_values)
+            self._dict = dict(raw_values)
 
         return self._dict
 
