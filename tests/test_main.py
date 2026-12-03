@@ -238,6 +238,62 @@ def test_rewrite_reports_original_error_when_cleanup_fails(dotenv_path, caplog):
     ]
 
 
+@pytest.mark.parametrize("operation", ["set", "unset"])
+def test_rewrite_fsyncs_temp_file_before_replace(dotenv_path, operation):
+    dotenv_path.write_text("a=b\n")
+    calls = []
+    real_fsync, real_replace = os.fsync, os.replace
+
+    def fsync(fd):
+        calls.append("fsync")
+        real_fsync(fd)
+
+    def replace(src, dst):
+        calls.append("replace")
+        real_replace(src, dst)
+
+    with mock.patch("dotenv.main.os.fsync", side_effect=fsync):
+        with mock.patch("dotenv.main.os.replace", side_effect=replace):
+            if operation == "set":
+                dotenv.set_key(dotenv_path, "c", "d")
+            else:
+                dotenv.unset_key(dotenv_path, "a")
+
+    assert calls[:2] == ["fsync", "replace"]
+    assert "a=b" not in dotenv_path.read_text() or operation == "set"
+
+
+def test_rewrite_fsync_failure_keeps_original(dotenv_path):
+    dotenv_path.write_text("a=b\n")
+    error = OSError("fsync failed")
+
+    with mock.patch("dotenv.main.os.fsync", side_effect=error):
+        with pytest.raises(OSError) as excinfo:
+            dotenv.set_key(dotenv_path, "c", "d")
+
+    assert excinfo.value is error
+    assert dotenv_path.read_text() == "a=b\n"
+    assert list(dotenv_path.parent.glob(".tmp_*")) == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="No directory fsync on Windows.")
+def test_rewrite_ignores_directory_fsync_error(dotenv_path):
+    real_fsync = os.fsync
+    calls = []
+
+    def fsync(fd):
+        calls.append(fd)
+        if len(calls) == 2:  # the directory sync, after the file sync
+            raise OSError("EINVAL")
+        real_fsync(fd)
+
+    with mock.patch("dotenv.main.os.fsync", side_effect=fsync):
+        dotenv.set_key(dotenv_path, "c", "d")
+
+    assert len(calls) == 2
+    assert dotenv_path.read_text() == "c='d'\n"
+
+
 def test_set_key_missing_directory(tmp_path):
     dotenv_path = tmp_path / "nx_dir" / ".env"
 
