@@ -5,8 +5,10 @@ import pathlib
 import stat
 import sys
 import tempfile
+import threading
 from collections import OrderedDict
 from contextlib import contextmanager
+from types import FrameType
 from typing import IO, Dict, Iterable, Iterator, Mapping, Optional, Tuple, Union
 
 from .parser import Binding, parse_stream
@@ -384,6 +386,9 @@ def find_dotenv(
     A leading `~` in `filename` is expanded to the user's home directory, and
     an absolute `filename` is returned as is if it exists.
 
+    When there is no calling script to start from, for example when this is the
+    target of a `threading.Thread`, the search starts from the working directory.
+
     Returns path to the file if found, or an empty string otherwise
     """
     filename = os.path.expanduser(filename)
@@ -406,16 +411,19 @@ def find_dotenv(
         path = os.getcwd()
     else:
         # will work for .py files
-        frame = sys._getframe()
+        frame: Optional[FrameType] = sys._getframe()
         current_file = __file__
 
-        while frame.f_code.co_filename == current_file or not os.path.exists(
-            frame.f_code.co_filename
+        while frame is not None and (
+            frame.f_code.co_filename == current_file
+            or not os.path.exists(frame.f_code.co_filename)
         ):
-            assert frame.f_back is not None
             frame = frame.f_back
-        frame_filename = frame.f_code.co_filename
-        path = os.path.dirname(os.path.abspath(frame_filename))
+        if frame is None or frame.f_code.co_filename == threading.__file__:
+            # No calling script, e.g. when load_dotenv is the target of a thread.
+            path = os.getcwd()
+        else:
+            path = os.path.dirname(os.path.abspath(frame.f_code.co_filename))
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
