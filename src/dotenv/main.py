@@ -382,7 +382,9 @@ def find_dotenv(
     Search in increasingly higher folders for the given file
 
     A leading `~` in `filename` is expanded to the user's home directory, and
-    an absolute `filename` is returned as is if it exists.
+    an absolute `filename` is returned as is if it exists. Files that exist but
+    are not readable (for example, because of permissions) are skipped and the
+    search continues in the parent folders.
 
     Returns path to the file if found, or an empty string otherwise
     """
@@ -420,6 +422,9 @@ def find_dotenv(
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
         if _is_file_or_fifo(check_path):
+            if not os.access(check_path, os.R_OK):
+                logger.debug("Skipping unreadable file %s.", check_path)
+                continue
             return check_path
 
     if raise_error_if_not_found:
