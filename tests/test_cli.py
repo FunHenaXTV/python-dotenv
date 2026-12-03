@@ -129,6 +129,9 @@ def test_unset_non_existent_value(cli, dotenv_path):
         ("auto", "a", "x", "a=x\n"),
         ("auto", "a", "x y", "a='x y'\n"),
         ("auto", "a", "$", "a='$'\n"),
+        ("always", "a", "I'm a bug", 'a="I\'m a bug"\n'),
+        ("auto", "a", "I'm a bug", 'a="I\'m a bug"\n'),
+        ("never", "a", "I'm a bug", "a=I'm a bug\n"),
     ),
 )
 def test_set_quote_options(cli, dotenv_path, quote_mode, variable, value, expected):

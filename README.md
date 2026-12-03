@@ -165,6 +165,15 @@ $ dotenv list --format=json
 $ dotenv run -- python foo.py
 ```
 
+A value containing a single quote is written in double quotes, so the file can
+also be sourced by a POSIX shell:
+
+```shell
+$ dotenv set GREETING "I'm here"
+$ cat .env | grep GREETING
+GREETING="I'm here"
+```
+
 Run `dotenv --help` for more information about the options and subcommands.
 
 ## File format
