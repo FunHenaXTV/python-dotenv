@@ -948,3 +948,17 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_find_dotenv_dir(tmp_path):
+    (tmp_path / ".env").write_text("A=1")
+    sub = tmp_path / "a" / "b"
+    sub.mkdir(parents=True)
+
+    assert dotenv.find_dotenv(dir=sub) == str(tmp_path / ".env")
+    assert dotenv.find_dotenv(dir=str(sub)) == str(tmp_path / ".env")
+
+
+def test_find_dotenv_dir_not_found(tmp_path):
+    with pytest.raises(IOError):
+        dotenv.find_dotenv("nonexistent.env", raise_error_if_not_found=True, dir=tmp_path)
