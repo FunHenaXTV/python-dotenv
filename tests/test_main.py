@@ -922,6 +922,40 @@ def test_dotenv_values_string_io(env, string, interpolate, expected):
         assert result == expected
 
 
+@pytest.mark.parametrize(
+    "escape,expected",
+    [
+        (True, {"a": "${b}", "c": "x", "d": "${b}x"}),
+        (False, {"a": "\\x", "c": "x", "d": "\\xx"}),
+    ],
+)
+def test_dotenv_values_escape_interpolation(escape, expected):
+    stream = io.StringIO("b=x\na=\\${b}\nc=${b}\nd=\\${b}${b}")
+    with mock.patch.dict(os.environ, {}, clear=True):
+        result = dotenv.dotenv_values(stream=stream, escape_interpolation=escape)
+
+    assert result == {"b": "x", **expected}
+
+
+def test_dotenv_values_escape_interpolation_ignored_without_interpolate():
+    stream = io.StringIO("a=\\${b}")
+
+    result = dotenv.dotenv_values(
+        stream=stream, interpolate=False, escape_interpolation=True
+    )
+
+    assert result == {"a": "\\${b}"}
+
+
+def test_load_dotenv_escape_interpolation(dotenv_path):
+    dotenv_path.write_text("a=\\${b}")
+
+    with mock.patch.dict(os.environ, {}, clear=True):
+        dotenv.load_dotenv(dotenv_path, escape_interpolation=True)
+
+        assert os.environ["a"] == "${b}"
+
+
 def test_dotenv_values_file_stream(dotenv_path):
     dotenv_path.write_text("a=b")
 

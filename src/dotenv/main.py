@@ -48,6 +48,7 @@ class DotEnv:
         encoding: Optional[str] = None,
         interpolate: bool = True,
         override: bool = True,
+        escape_interpolation: bool = False,
     ) -> None:
         self.dotenv_path: Optional[StrPath] = dotenv_path
         if isinstance(dotenv_path, str):
@@ -60,6 +61,7 @@ class DotEnv:
         self.encoding: Optional[str] = encoding
         self.interpolate: bool = interpolate
         self.override: bool = override
+        self.escape_interpolation: bool = escape_interpolation
 
     @contextmanager
     def _get_stream(self) -> Iterator[IO[str]]:
@@ -85,7 +87,11 @@ class DotEnv:
 
         if self.interpolate:
             self._dict = OrderedDict(
-                resolve_variables(raw_values, override=self.override)
+                resolve_variables(
+                    raw_values,
+                    override=self.override,
+                    escape=self.escape_interpolation,
+                )
             )
         else:
             self._dict = OrderedDict(raw_values)
@@ -333,6 +339,7 @@ def unset_key(
 def resolve_variables(
     values: Iterable[Tuple[str, Optional[str]]],
     override: bool,
+    escape: bool = False,
 ) -> Mapping[str, Optional[str]]:
     new_values: Dict[str, Optional[str]] = {}
 
@@ -340,7 +347,7 @@ def resolve_variables(
         if value is None:
             result = None
         else:
-            atoms = parse_variables(value)
+            atoms = parse_variables(value, escape=escape)
             env: Dict[str, Optional[str]] = {}
             if override:
                 env.update(os.environ)  # type: ignore
@@ -435,6 +442,7 @@ def load_dotenv(
     override: bool = False,
     interpolate: bool = True,
     encoding: Optional[str] = "utf-8",
+    escape_interpolation: bool = False,
 ) -> bool:
     """Parse a .env file and then load all the variables found as environment variables.
 
@@ -448,6 +456,8 @@ def load_dotenv(
             from the `.env` file.
         interpolate: Whether to interpolate variables using POSIX variable expansion.
         encoding: Encoding to be used to read the file.
+        escape_interpolation: Whether `\\$` in a value produces a literal `$` instead of
+            starting a variable reference. Only has an effect if `interpolate` is true.
     Returns:
         Bool: True if at least one environment variable is set else False
 
@@ -475,6 +485,7 @@ def load_dotenv(
         interpolate=interpolate,
         override=override,
         encoding=encoding,
+        escape_interpolation=escape_interpolation,
     )
     return dotenv.set_as_environment_variables()
 
@@ -485,6 +496,7 @@ def dotenv_values(
     verbose: bool = False,
     interpolate: bool = True,
     encoding: Optional[str] = "utf-8",
+    escape_interpolation: bool = False,
 ) -> Dict[str, Optional[str]]:
     """
     Parse a .env file and return its content as a dict.
@@ -500,6 +512,8 @@ def dotenv_values(
         verbose: Whether to output a warning if the .env file is missing.
         interpolate: Whether to interpolate variables using POSIX variable expansion.
         encoding: Encoding to be used to read the file.
+        escape_interpolation: Whether `\\$` in a value produces a literal `$` instead of
+            starting a variable reference. Only has an effect if `interpolate` is true.
 
     If both `dotenv_path` and `stream` are `None`, `find_dotenv()` is used to find the
     .env file.
@@ -514,6 +528,7 @@ def dotenv_values(
         interpolate=interpolate,
         override=True,
         encoding=encoding,
+        escape_interpolation=escape_interpolation,
     ).dict()
 
 

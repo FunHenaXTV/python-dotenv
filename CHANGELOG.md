@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Add the `escape_interpolation` option to `load_dotenv` and `dotenv_values`: when true, `\$` in a value produces a literal `$`, so `\${VAR}` is not expanded. Fixes https://github.com/theskumar/python-dotenv/issues/422
 
 ### Fixed
 

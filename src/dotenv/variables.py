@@ -14,6 +14,10 @@ _posix_variable: Pattern[str] = re.compile(
     re.VERBOSE,
 )
 
+_escaped_or_variable: Pattern[str] = re.compile(
+    r"(?P<escaped>\\\$)|" + _posix_variable.pattern, re.VERBOSE
+)
+
 
 class Atom(metaclass=ABCMeta):
     def __ne__(self, other: object) -> bool:
@@ -67,11 +71,23 @@ class Variable(Atom):
         return result if result is not None else ""
 
 
-def parse_variables(value: str) -> Iterator[Atom]:
-    cursor = 0
+def parse_variables(value: str, escape: bool = False) -> Iterator[Atom]:
+    """Split `value` into literals and variable references.
 
-    for match in _posix_variable.finditer(value):
+    If `escape` is true, a backslash-escaped dollar sign (`\\$`) becomes a literal
+    `$` that never starts a reference.
+    """
+    cursor = 0
+    pattern = _escaped_or_variable if escape else _posix_variable
+
+    for match in pattern.finditer(value):
         (start, end) = match.span()
+        if escape and match["escaped"]:
+            if start > cursor:
+                yield Literal(value=value[cursor:start])
+            yield Literal(value="$")
+            cursor = end
+            continue
         name = match["name"]
         default = match["default"]
 

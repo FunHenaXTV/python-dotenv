@@ -232,6 +232,15 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+To keep a literal `${...}` in a value, pass `interpolate=False` to disable
+expansion entirely, or pass `escape_interpolation=True` and write `\$` where a
+literal `$` is wanted. Without that option, a backslash before `$` is kept as is.
+
+```python
+# .env contains: VAR=\${VARIABLE}
+dotenv_values(escape_interpolation=True)  # {"VAR": "${VARIABLE}"}
+```
+
 ## Related Projects
 
 - [environs](https://github.com/sloria/environs)
