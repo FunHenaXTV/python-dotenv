@@ -25,7 +25,7 @@ Snapshot: `4fbc6ff07215367ece731006855e732d1405992c`. The package reads applicat
 ## Loading and discovery
 
 - `dotenv_values()` returns a mapping without changing `os.environ`. `load_dotenv()` defaults to keeping existing environment values. It skips assignments for bare keys and accepts empty strings. At this snapshot its Boolean return tracks whether the parsed mapping was nonempty, except that disabled loading returns `False`. A nonempty mapping can yield zero assignments.
-- When neither a path nor a stream is supplied, the two loading APIs call `find_dotenv()`. An available file or supported Unix FIFO takes precedence over a supplied stream. If no usable path is available, a supplied text stream is used. Otherwise the ordinary read behaves as empty input, with an informational message when verbose.
+- When neither a path nor a stream is supplied, the two loading APIs call `find_dotenv()`. An available file or supported Unix FIFO takes precedence over a supplied stream. If no usable path is available, a supplied text stream is used. Otherwise the ordinary read behaves as empty input, with a warning when verbose.
 - Discovery walks toward the root starting from the calling file's directory in ordinary scripts, and from the working directory in interactive, debugger, frozen, or explicit `usecwd` modes. The CLI's default path is instead `.env` in the current directory. `%dotenv` uses discovery from the working directory.
 - Supported path entry points expand a leading `~`. Library path parameters that accept `PathLike` should continue to handle both strings and path objects. `PYTHON_DOTENV_DISABLED` disables `load_dotenv()` even with an explicit path or stream, using the truth values implemented in `_load_dotenv_disabled()`.
 
