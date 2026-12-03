@@ -477,3 +477,55 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize("key", ["PATH", "Path", "path"])
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific lookup")
+def test_run_path_key_case_on_windows(tmp_path, key):
+    """
+    Check that `Path` and `path` in the .env file override the inherited `PATH`
+    (https://github.com/theskumar/python-dotenv/issues/761).
+    """
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    make_command(directory=bin_dir, name="dotenv-case-probe", output="x")
+    (tmp_path / ".env").write_text(f"{key}={bin_dir}{os.pathsep}{os.environ['PATH']}")
+
+    result = run_dotenv(["run", "dotenv-case-probe"], cwd=tmp_path)
+    check_process(result, exit_code=0, stdout="x\n")
+
+
+@pytest.mark.parametrize("key", ["PATH", "Path", "path"])
+def test_run_command_merges_names_case_insensitively_on_windows(monkeypatch, key):
+    """The child environment has a single `PATH` entry on Windows (#761)."""
+    from unittest import mock
+
+    from dotenv import cli
+
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    monkeypatch.setattr(cli.os, "environ", {"PATH": "old", "OTHER": "1"})
+    with (
+        mock.patch.object(cli, "Popen", create=True) as popen,
+        mock.patch.object(cli.shutil, "which", return_value="tool") as which,
+    ):
+        popen.return_value.communicate.return_value = ("", "")
+        popen.return_value.returncode = 0
+        with pytest.raises(SystemExit):
+            cli.run_command(["tool"], {key: "new"})
+
+    assert which.call_args.kwargs["path"] == "new"
+    assert popen.call_args.kwargs["env"] == {key: "new", "OTHER": "1"}
+
+
+def test_run_command_keeps_case_sensitive_names_on_posix(monkeypatch):
+    from unittest import mock
+
+    from dotenv import cli
+
+    monkeypatch.setattr(cli.sys, "platform", "linux")
+    monkeypatch.setattr(cli.os, "environ", {"PATH": "old"})
+    with mock.patch.object(cli.os, "execvpe") as execvpe:
+        cli.run_command(["tool"], {"Path": "new"})
+
+    assert execvpe.call_args.kwargs["env"] == {"PATH": "old", "Path": "new"}
