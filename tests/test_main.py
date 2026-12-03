@@ -894,6 +894,12 @@ def test_dotenv_values_file(dotenv_path):
         # Undefined
         ({}, "a=${b}", True, {"a": ""}),
         ({}, "a=${b:-d}", True, {"a": "d"}),
+        # Declared without a value (unset): default applies, plain form is empty
+        ({}, "b\na=${b:-d}", True, {"a": "d", "b": None}),
+        ({}, "b\na=${b}", True, {"a": "", "b": None}),
+        ({}, "b\na=${b:-d}", False, {"a": "${b:-d}", "b": None}),
+        # Declared with an empty value: default does not apply
+        ({}, "b=\na=${b:-d}", True, {"a": "", "b": ""}),
         # With quotes
         ({"b": "c"}, 'a="${b}"', True, {"a": "c"}),
         ({"b": "c"}, "a='${b}'", True, {"a": "c"}),
