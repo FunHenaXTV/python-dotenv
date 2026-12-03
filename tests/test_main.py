@@ -948,3 +948,26 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_load_dotenv_as_thread_target(tmp_path):
+    (tmp_path / ".env").write_text("THREAD_TARGET_VAR=ok\n")
+    script = (
+        "import os, threading, dotenv\n"
+        "t = threading.Thread(target=dotenv.load_dotenv)\n"
+        "t.start(); t.join()\n"
+        "print(os.environ.get('THREAD_TARGET_VAR'))\n"
+        "print(repr(dotenv.find_dotenv()))\n"
+    )
+    (tmp_path / "script.py").write_text(script)
+    env = {k: v for k, v in os.environ.items() if k != "THREAD_TARGET_VAR"}
+    process = subprocess.run(
+        [sys.executable, "script.py"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert process.returncode == 0, process.stderr
+    # Without a thread, discovery still starts from the script's directory.
+    assert process.stdout.splitlines() == ["ok", repr(str(tmp_path / ".env"))]
