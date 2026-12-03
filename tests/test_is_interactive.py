@@ -230,3 +230,34 @@ class TestIsInteractive:
         # Even though _is_interactive() returns False, usecwd=True should find the file
         result = find_dotenv(usecwd=True)
         assert result == str(dotenv_path)
+
+    def test_use_caller_dir_when_main_has_no_file(self, tmp_path, monkeypatch):
+        """use_caller_dir=True searches from the caller's directory (LabVIEW case)."""
+        self._remove_ps_attributes(monkeypatch)
+        mock_main = mock.MagicMock()
+        del mock_main.__file__
+        self._mock_main_import(monkeypatch, mock_main)
+        # Place a .env next to this test file's caller directory only via cwd decoy
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / ".env").write_text("A=1\n")
+
+        # Default: cwd is used, so the decoy in cwd is found.
+        assert find_dotenv() == str(tmp_path / ".env")
+        # Opt-in: cwd is ignored, the caller's directory tree has no .env.
+        assert find_dotenv(use_caller_dir=True) == ""
+
+    def test_use_caller_dir_finds_file_next_to_caller(self, monkeypatch):
+        from pathlib import Path
+
+        self._remove_ps_attributes(monkeypatch)
+        mock_main = mock.MagicMock()
+        del mock_main.__file__
+        self._mock_main_import(monkeypatch, mock_main)
+        monkeypatch.chdir(Path(__file__).parent.parent.parent)
+        env = Path(__file__).parent / ".env"
+        env.write_text("A=1\n")
+        try:
+            assert find_dotenv(use_caller_dir=True) == str(env)
+            assert find_dotenv(use_caller_dir=True, usecwd=True) == ""
+        finally:
+            env.unlink()

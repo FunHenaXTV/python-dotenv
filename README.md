@@ -139,6 +139,18 @@ Optional flags:
 - `-o` to override existing variables.
 - `-v` for increased verbosity.
 
+### Embedded Python hosts (e.g. LabVIEW)
+
+Some hosts run a script as an imported module, so `__main__` has no `__file__` and
+`find_dotenv()` searches from the working directory. Pass `use_caller_dir=True` to
+search from the calling file's directory instead:
+
+```python
+from dotenv import find_dotenv, load_dotenv
+
+load_dotenv(find_dotenv(use_caller_dir=True))
+```
+
 ### Disable load_dotenv
 
 Set `PYTHON_DOTENV_DISABLED=1` to disable `load_dotenv()` from loading .env

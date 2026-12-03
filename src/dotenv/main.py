@@ -377,9 +377,17 @@ def find_dotenv(
     filename: str = ".env",
     raise_error_if_not_found: bool = False,
     usecwd: bool = False,
+    use_caller_dir: bool = False,
 ) -> str:
     """
     Search in increasingly higher folders for the given file
+
+    The search starts from the directory of the calling file. It starts from the
+    current working directory instead if `usecwd` is true, or if the process looks
+    interactive (no `__main__.__file__`), is being debugged or is frozen.
+    Set `use_caller_dir` to skip the interactive check, for hosts that run a script
+    as an imported module so `__main__` has no `__file__` (for example LabVIEW).
+    `usecwd` takes precedence over `use_caller_dir`.
 
     A leading `~` in `filename` is expanded to the user's home directory, and
     an absolute `filename` is returned as is if it exists.
@@ -401,7 +409,12 @@ def find_dotenv(
     def _is_debugger():
         return sys.gettrace() is not None
 
-    if usecwd or _is_interactive() or _is_debugger() or getattr(sys, "frozen", False):
+    if (
+        usecwd
+        or (not use_caller_dir and _is_interactive())
+        or _is_debugger()
+        or getattr(sys, "frozen", False)
+    ):
         # Should work without __file__, e.g. in REPL or IPython notebook.
         path = os.getcwd()
     else:
