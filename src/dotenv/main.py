@@ -158,6 +158,21 @@ def _discard_temp_file(path: pathlib.Path) -> None:
             logger.warning("python-dotenv could not remove the temporary file %s", path)
 
 
+def _fsync_directory(path: StrPath) -> None:
+    """Make a rename in the directory of `path` durable, where supported."""
+    if os.name != "posix":
+        return
+    try:
+        dir_fd = os.open(os.path.dirname(os.path.abspath(path)), os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        # The file contents are already on disk; some filesystems reject this.
+        logger.debug("python-dotenv could not sync the directory of %s", path)
+
+
 @contextmanager
 def rewrite(
     path: StrPath,
@@ -204,6 +219,8 @@ def rewrite(
         try:
             with source:
                 yield (source, dest)
+            dest.flush()
+            os.fsync(dest.fileno())
         except BaseException as err:
             error = err
 
@@ -216,6 +233,7 @@ def rewrite(
         except BaseException:
             _discard_temp_file(dest_path)
             raise
+        _fsync_directory(path)
     else:
         _discard_temp_file(dest_path)
         raise error from None
