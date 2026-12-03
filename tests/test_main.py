@@ -948,3 +948,43 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+@pytest.mark.skipif(
+    sys.platform.startswith("win") or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="POSIX permissions are not enforced on Windows or for root",
+)
+def test_find_dotenv_skips_unreadable_file(tmp_path, monkeypatch):
+    parent = tmp_path / "parent"
+    child = parent / "child"
+    child.mkdir(parents=True)
+    (parent / ".env").write_text("A=parent\n")
+    unreadable = child / ".env"
+    unreadable.write_text("A=child\n")
+    unreadable.chmod(0)
+    monkeypatch.chdir(child)
+
+    try:
+        found = dotenv.find_dotenv(usecwd=True)
+        assert dotenv.dotenv_values(found) == {"A": "parent"}
+    finally:
+        unreadable.chmod(0o600)
+
+    assert found == str(parent / ".env")
+
+
+@pytest.mark.skipif(
+    sys.platform.startswith("win") or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="POSIX permissions are not enforced on Windows or for root",
+)
+def test_find_dotenv_only_unreadable_file(tmp_path, monkeypatch):
+    f = tmp_path / ".env"
+    f.write_text("A=1\n")
+    f.chmod(0)
+    monkeypatch.chdir(tmp_path)
+    try:
+        assert dotenv.find_dotenv(usecwd=True) == ""
+        with pytest.raises(IOError):
+            dotenv.find_dotenv(raise_error_if_not_found=True, usecwd=True)
+    finally:
+        f.chmod(0o600)
