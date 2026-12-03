@@ -93,12 +93,17 @@ def stream_file(path: os.PathLike) -> Iterator[IO[str]]:
     help="The format in which to display the list. Default format is simple, "
     "which displays name=value without quotes.",
 )
-def list_values(ctx: click.Context, output_format: str) -> None:
+@click.option(
+    "--interpolate/--no-interpolate",
+    default=True,
+    help="Expand ${VAR} references in values. Enabled by default.",
+)
+def list_values(ctx: click.Context, output_format: str, interpolate: bool) -> None:
     """Display all the stored key/value."""
     file = ctx.obj["FILE"]
 
     with stream_file(file) as stream:
-        values = dotenv_values(stream=stream)
+        values = dotenv_values(stream=stream, interpolate=interpolate)
 
     if output_format == "json":
         click.echo(json.dumps(values, indent=2, sort_keys=True))
@@ -141,12 +146,17 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
 @cli.command()
 @click.pass_context
 @click.argument("key", required=True)
-def get(ctx: click.Context, key: Any) -> None:
+@click.option(
+    "--interpolate/--no-interpolate",
+    default=True,
+    help="Expand ${VAR} references in values. Enabled by default.",
+)
+def get(ctx: click.Context, key: Any, interpolate: bool) -> None:
     """Retrieve the value for the given key."""
     file = ctx.obj["FILE"]
 
     with stream_file(file) as stream:
-        values = dotenv_values(stream=stream)
+        values = dotenv_values(stream=stream, interpolate=interpolate)
 
     # Empty strings are valid values; only missing keys / bare keys (None) fail.
     if key not in values or values[key] is None:
@@ -190,8 +200,18 @@ def unset(ctx: click.Context, key: Any) -> None:
     default=True,
     help="Override variables from the environment file with those from the .env file.",
 )
+@click.option(
+    "--interpolate/--no-interpolate",
+    default=True,
+    help="Expand ${VAR} references in values. Enabled by default.",
+)
 @click.argument("commandline", nargs=-1, type=click.UNPROCESSED)
-def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> None:
+def run(
+    ctx: click.Context,
+    override: bool,
+    interpolate: bool,
+    commandline: tuple[str, ...],
+) -> None:
     """Run command with environment variables present."""
     file = ctx.obj["FILE"]
     if not os.path.isfile(file):
@@ -200,7 +220,11 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
         )
     dotenv_as_dict = {
         k: v
-        for (k, v) in DotEnv(file, override=override, encoding="utf-8").dict().items()
+        for (k, v) in DotEnv(
+            file, override=override, interpolate=interpolate, encoding="utf-8"
+        )
+        .dict()
+        .items()
         if v is not None and (override or k not in os.environ)
     }
 

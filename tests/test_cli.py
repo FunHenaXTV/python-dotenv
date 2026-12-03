@@ -477,3 +477,56 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+INTERPOLATION_ENV = "A=x\nB=${A}-${MISSING:-d}\n"
+
+
+@pytest.mark.parametrize(
+    "extra,expected",
+    (
+        ([], "A=x\nB=x-d\n"),
+        (["--interpolate"], "A=x\nB=x-d\n"),
+        (["--no-interpolate"], "A=x\nB=${A}-${MISSING:-d}\n"),
+    ),
+)
+def test_list_interpolate(cli, dotenv_path, extra, expected):
+    dotenv_path.write_text(INTERPOLATION_ENV)
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "list", *extra])
+
+    assert (result.exit_code, result.output) == (0, expected)
+
+
+def test_list_no_interpolate_json(cli, dotenv_path):
+    dotenv_path.write_text("B=${A}\n")
+
+    result = cli.invoke(
+        dotenv_cli, ["--file", dotenv_path, "list", "--format=json", "--no-interpolate"]
+    )
+
+    assert (result.exit_code, result.output) == (0, '{\n  "B": "${A}"\n}\n')
+
+
+@pytest.mark.parametrize(
+    "extra,expected",
+    (([], "x-d\n"), (["--no-interpolate"], "${A}-${MISSING:-d}\n")),
+)
+def test_get_interpolate(cli, dotenv_path, extra, expected):
+    dotenv_path.write_text(INTERPOLATION_ENV)
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "get", "B", *extra])
+
+    assert (result.exit_code, result.output) == (0, expected)
+
+
+@pytest.mark.parametrize(
+    "extra,expected",
+    (([], "x-d\n"), (["--no-interpolate"], "${A}-${MISSING:-d}\n")),
+)
+def test_run_interpolate(tmp_path, extra, expected):
+    (tmp_path / ".env").write_text(INTERPOLATION_ENV)
+
+    result = run_dotenv(["run", *extra, "printenv", "B"], cwd=tmp_path)
+
+    check_process(result, exit_code=0, stdout=expected)

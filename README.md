@@ -165,6 +165,17 @@ $ dotenv list --format=json
 $ dotenv run -- python foo.py
 ```
 
+`list`, `get` and `run` expand `${VAR}` references by default. Pass
+`--no-interpolate` to keep them as literal text:
+
+```shell
+$ echo 'GREETING=${USER}' > .env
+$ dotenv get GREETING --no-interpolate
+${USER}
+$ dotenv run --no-interpolate -- printenv GREETING
+${USER}
+```
+
 Run `dotenv --help` for more information about the options and subcommands.
 
 ## File format
@@ -215,6 +226,9 @@ with the empty string.
 ### Variable expansion
 
 python-dotenv can interpolate variables using POSIX variable expansion.
+To keep `${VAR}` as literal text, pass `interpolate=False` to `load_dotenv()`
+or `dotenv_values()`, or use `--no-interpolate` with `dotenv list`, `get` and
+`run`.
 
 With `load_dotenv(override=True)` or `dotenv_values()`, the value of a variable
 is the first of the values defined in the following list:

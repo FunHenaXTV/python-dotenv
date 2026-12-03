@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Add `--interpolate/--no-interpolate` to `dotenv list`, `get` and `run` to disable `${VAR}` expansion, and document the `interpolate` argument of `load_dotenv` and `dotenv_values` in the README. See <https://github.com/theskumar/python-dotenv/issues/422>
 
 ### Fixed
 
