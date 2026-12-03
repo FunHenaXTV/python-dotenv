@@ -948,3 +948,16 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_find_dotenv_as_thread_target(tmp_path, monkeypatch):
+    import threading
+
+    (tmp_path / ".env").write_text("A=b\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("A", raising=False)
+    t = threading.Thread(target=dotenv.load_dotenv)
+    t.start()
+    t.join()
+    assert os.environ.get("A") == "b"
+    monkeypatch.delenv("A", raising=False)
