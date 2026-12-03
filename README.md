@@ -117,6 +117,17 @@ config = StringIO("USER=foo\nEMAIL=foo@example.org")
 load_dotenv(stream=config)
 ```
 
+### Search for a .env file from a given directory
+
+`find_dotenv` walks up from the calling file's directory (or the working directory
+with `usecwd=True`). Pass `start_dir` to start the search somewhere else:
+
+```python
+from dotenv import find_dotenv, load_dotenv
+
+load_dotenv(find_dotenv(start_dir="/path/to/project/subdir"))
+```
+
 ### Load .env files in IPython
 
 You can use dotenv in IPython. By default, it will use `find_dotenv` to search for a

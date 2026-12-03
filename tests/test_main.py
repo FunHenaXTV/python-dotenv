@@ -591,6 +591,36 @@ def test_find_dotenv_found(tmp_path):
     assert result == str(dotenv_path)
 
 
+def test_find_dotenv_start_dir(tmp_path, monkeypatch):
+    leaf = prepare_file_hierarchy(tmp_path)
+    other = tmp_path / "other"
+    other.mkdir()
+    (tmp_path / "child1" / ".env").write_text("a=x\n")
+    monkeypatch.chdir(other)
+
+    assert dotenv.find_dotenv(start_dir=leaf) == str(tmp_path / "child1" / ".env")
+    assert dotenv.find_dotenv(start_dir=str(leaf), usecwd=True) == str(
+        tmp_path / "child1" / ".env"
+    )
+    assert dotenv.find_dotenv(start_dir=other) == ""
+    assert dotenv.find_dotenv(usecwd=True) == ""
+    with pytest.raises(IOError):
+        dotenv.find_dotenv(start_dir=other, raise_error_if_not_found=True)
+
+
+def test_find_dotenv_start_dir_relative_and_user(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / "proj").mkdir(parents=True)
+    (home / "proj" / ".env").write_text("a=x\n")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.chdir(home)
+
+    expected = str(home / "proj" / ".env")
+    assert dotenv.find_dotenv(start_dir="~/proj") == expected
+    assert dotenv.find_dotenv(start_dir="proj") == expected
+
+
 def test_find_dotenv_expands_user(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
