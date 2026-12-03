@@ -948,3 +948,27 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "string,expected",
+    [
+        ("A\nB=${A:-fallback}", {"A": None, "B": "fallback"}),
+        ("A\nB=${A}", {"A": None, "B": ""}),
+        ("A=\nB=${A:-fallback}", {"A": "", "B": ""}),
+        ("B=${A:-fallback}", {"B": "fallback"}),
+    ],
+)
+def test_dotenv_values_bare_key_expansion(string, expected):
+    with mock.patch.dict(os.environ, clear=True):
+        result = dotenv.dotenv_values(stream=io.StringIO(string))
+    assert dict(result) == expected
+
+
+@pytest.mark.parametrize("override", [True, False])
+def test_bare_key_does_not_shadow_environment(override):
+    with mock.patch.dict(os.environ, {"A": "env"}, clear=True):
+        result = dotenv.dotenv_values(stream=io.StringIO("A\nB=${A:-x}"))
+        assert result["B"] == "env"
+        dotenv.load_dotenv(stream=io.StringIO("A\nC=${A:-x}"), override=override)
+        assert os.environ["C"] == "env"
