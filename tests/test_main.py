@@ -378,20 +378,15 @@ def test_get_key_no_file(tmp_path):
     nx_path = tmp_path / "nx"
     logger = logging.getLogger("dotenv.main")
 
-    with (
-        mock.patch.object(logger, "info") as mock_info,
-        mock.patch.object(logger, "warning") as mock_warning,
-    ):
+    with mock.patch.object(logger, "warning") as mock_warning:
         result = dotenv.get_key(nx_path, "foo")
 
     assert result is None
-    mock_info.assert_has_calls(
-        calls=[
-            mock.call("python-dotenv could not find configuration file %s.", nx_path)
-        ],
-    )
     mock_warning.assert_has_calls(
-        calls=[mock.call("Key %s not found in %s.", "foo", nx_path)],
+        calls=[
+            mock.call("python-dotenv could not find configuration file %s.", nx_path),
+            mock.call("Key %s not found in %s.", "foo", nx_path),
+        ],
     )
 
 
@@ -755,11 +750,11 @@ def test_load_dotenv_doesnt_disable_itself(dotenv_path):
 def test_load_dotenv_no_file_verbose():
     logger = logging.getLogger("dotenv.main")
 
-    with mock.patch.object(logger, "info") as mock_info:
+    with mock.patch.object(logger, "warning") as mock_warning:
         result = dotenv.load_dotenv(".does_not_exist", verbose=True)
 
     assert result is False
-    mock_info.assert_called_once_with(
+    mock_warning.assert_called_once_with(
         "python-dotenv could not find configuration file %s.", ".does_not_exist"
     )
 
