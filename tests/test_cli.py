@@ -477,3 +477,35 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh", "fish"])
+def test_shell_completion_script(shell):
+    env = {**os.environ, "_DOTENV_COMPLETE": f"{shell}_source"}
+    process = run_dotenv([], env=env)
+
+    check_process(process, exit_code=0)
+    assert "_DOTENV_COMPLETE" in process.stdout
+    assert "dotenv" in process.stdout
+
+
+def test_shell_completion_subcommands():
+    env = {
+        **os.environ,
+        "_DOTENV_COMPLETE": "bash_complete",
+        "COMP_WORDS": "dotenv s",
+        "COMP_CWORD": "1",
+    }
+    process = run_dotenv([], env=env)
+
+    check_process(process, exit_code=0)
+    assert "plain,set" in process.stdout.splitlines()
+
+
+def test_no_completion_without_env_var():
+    env = {k: v for k, v in os.environ.items() if k != "_DOTENV_COMPLETE"}
+    process = run_dotenv([], env=env)
+
+    # Without the variable the CLI shows its usage as usual.
+    assert "Usage: dotenv" in process.stdout + process.stderr
+    assert "_DOTENV_COMPLETE" not in process.stdout

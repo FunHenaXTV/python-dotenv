@@ -167,6 +167,20 @@ $ dotenv run -- python foo.py
 
 Run `dotenv --help` for more information about the options and subcommands.
 
+### Shell completion
+
+Tab completion of subcommands and options is available for Bash, Zsh and Fish
+(it is provided by [Click](https://click.palletsprojects.com/en/stable/shell-completion/)).
+For example, to enable it in Bash, add this line to `~/.bashrc`:
+
+```shell
+eval "$(_DOTENV_COMPLETE=bash_source dotenv)"
+```
+
+For Zsh use `zsh_source` in `~/.zshrc`, and for Fish use `fish_source`, e.g.
+`_DOTENV_COMPLETE=fish_source dotenv | source` in
+`~/.config/fish/completions/dotenv.fish`.
+
 ## File format
 
 The format is not formally specified and still improves over time. That being
