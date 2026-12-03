@@ -477,3 +477,25 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="symlinks require elevated privileges on Windows"
+)
+@pytest.mark.parametrize("follow", [False, True])
+def test_set_unset_follow_symlinks(cli, tmp_path, follow):
+    target = tmp_path / "target.env"
+    target.write_text("a=b\n")
+    link = tmp_path / ".env"
+    link.symlink_to(target)
+    flag = ["--follow-symlinks"] if follow else []
+
+    result = cli.invoke(dotenv_cli, ["--file", str(link), "set", *flag, "c", "d"])
+    assert result.exit_code == 0
+    assert link.is_symlink() == follow
+    assert ("c='d'" in target.read_text()) == follow
+
+    result = cli.invoke(dotenv_cli, ["--file", str(link), "unset", *flag, "a"])
+    assert result.exit_code == 0
+    assert link.is_symlink() == follow
+    assert ("a=b" not in target.read_text()) == follow
