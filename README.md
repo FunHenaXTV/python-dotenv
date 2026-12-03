@@ -167,6 +167,23 @@ $ dotenv run -- python foo.py
 
 Run `dotenv --help` for more information about the options and subcommands.
 
+### Shell completion
+
+Tab completion for subcommands and options is available for Bash, Zsh and Fish
+(requires Click 8.0 or newer). Enable it by adding the matching line to your
+shell's startup file:
+
+```shell
+# Bash (~/.bashrc)
+eval "$(_DOTENV_COMPLETE=bash_source dotenv)"
+
+# Zsh (~/.zshrc)
+eval "$(_DOTENV_COMPLETE=zsh_source dotenv)"
+
+# Fish (~/.config/fish/config.fish)
+_DOTENV_COMPLETE=fish_source dotenv | source
+```
+
 ## File format
 
 The format is not formally specified and still improves over time. That being

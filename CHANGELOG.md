@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Document shell completion for the `dotenv` command in Bash, Zsh and Fish, which Click already provides, and cover it with tests. See <https://github.com/theskumar/python-dotenv/issues/353>
 
 ### Fixed
 
