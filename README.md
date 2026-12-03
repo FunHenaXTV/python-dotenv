@@ -165,6 +165,16 @@ $ dotenv list --format=json
 $ dotenv run -- python foo.py
 ```
 
+By default, `dotenv set` and `dotenv unset` replace a symlinked `.env` with a
+regular file and leave the link's target untouched. Pass `--follow-symlinks` to
+update the target instead:
+
+```shell
+$ ln -s /etc/myapp/prod.env .env
+$ dotenv set --follow-symlinks USER foo
+$ dotenv unset --follow-symlinks USER
+```
+
 Run `dotenv --help` for more information about the options and subcommands.
 
 ## File format
