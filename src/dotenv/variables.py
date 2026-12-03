@@ -62,8 +62,9 @@ class Variable(Atom):
         return hash((self.__class__, self.name, self.default))
 
     def resolve(self, env: Mapping[str, Optional[str]]) -> str:
-        default = self.default if self.default is not None else ""
-        result = env.get(self.name, default)
+        result = env.get(self.name)
+        if self.default is not None and not result:
+            return self.default
         return result if result is not None else ""
 
 
