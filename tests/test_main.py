@@ -948,3 +948,22 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_find_dotenv_no_caller_source_file(tmp_path, monkeypatch):
+    """Regression test for issue 499: no AssertionError without source frames."""
+    (tmp_path / ".env").write_text("a=b")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "gettrace", lambda: None)
+
+    real_exists = os.path.exists
+
+    def fake_exists(path):
+        # Pretend no frame's source file exists on disk.
+        return real_exists(path) and not str(path).endswith(".py")
+
+    with mock.patch("dotenv.main.os.path.exists", fake_exists):
+        assert dotenv.find_dotenv() == str(tmp_path / ".env")
+        assert dotenv.find_dotenv(filename="missing.env") == ""
+        with pytest.raises(IOError):
+            dotenv.find_dotenv(filename="missing.env", raise_error_if_not_found=True)
