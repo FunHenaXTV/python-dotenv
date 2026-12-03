@@ -250,7 +250,18 @@ def set_key(
         quote_mode == "auto" and not value_to_set.isalnum()
     )
 
-    if quote:
+    if (
+        quote
+        and "'" in value_to_set
+        and not ("$" in value_to_set or "`" in value_to_set)
+    ):
+        # `\'` inside single quotes is a syntax error for POSIX shells. Use
+        # double quotes instead, which both the shell and the parser accept.
+        # Values containing `$` or a backtick would be expanded by the shell
+        # there, so they keep the single-quoted form below.
+        escaped = value_to_set.replace("\\", "\\\\").replace('"', '\\"')
+        value_out = f'"{escaped}"'
+    elif quote:
         # The single-quoted-value parser decodes `\\` and `\'`, so both have to
         # be escaped here for the value to survive a write/read round-trip.
         # Backslashes first, otherwise the backslash added by the quote

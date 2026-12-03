@@ -30,9 +30,9 @@ def test_set_key_no_file(tmp_path):
     [
         ("", "a", "", (True, "a", ""), "a=''\n"),
         ("", "a", "b", (True, "a", "b"), "a='b'\n"),
-        ("", "a", "'b'", (True, "a", "'b'"), "a='\\'b\\''\n"),
+        ("", "a", "'b'", (True, "a", "'b'"), "a=\"'b'\"\n"),
         ("", "a", '"b"', (True, "a", '"b"'), "a='\"b\"'\n"),
-        ("", "a", "b'c", (True, "a", "b'c"), "a='b\\'c'\n"),
+        ("", "a", "b'c", (True, "a", "b'c"), 'a="b\'c"\n'),
         ("", "a", 'b"c', (True, "a", 'b"c'), "a='b\"c'\n"),
         ("a=b", "a", "c", (True, "a", "c"), "a='c'\n"),
         ("a=b\n", "a", "c", (True, "a", "c"), "a='c'\n"),
@@ -43,7 +43,10 @@ def test_set_key_no_file(tmp_path):
         ("a=b", "c", "d", (True, "c", "d"), "a=b\nc='d'\n"),
         ("", "a", "b\\c", (True, "a", "b\\c"), "a='b\\\\c'\n"),
         ("", "a", "b\\", (True, "a", "b\\"), "a='b\\\\'\n"),
-        ("", "a", "b\\'c", (True, "a", "b\\'c"), "a='b\\\\\\'c'\n"),
+        ("", "a", "b\\'c", (True, "a", "b\\'c"), 'a="b\\\\\'c"\n'),
+        ("", "a", "I'm a bug :(", (True, "a", "I'm a bug :("), 'a="I\'m a bug :("\n'),
+        ("", "a", 'it\'s "x"', (True, "a", 'it\'s "x"'), 'a="it\'s \\"x\\""\n'),
+        ("", "a", "it's $HOME", (True, "a", "it's $HOME"), "a='it\\'s $HOME'\n"),
     ],
 )
 def test_set_key(dotenv_path, before, key, value, expected, after):
