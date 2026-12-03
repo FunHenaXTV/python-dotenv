@@ -224,6 +224,10 @@ is the first of the values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+A variable declared without a value (`FOO`, as opposed to `FOO=`) counts as
+unset, so `${FOO:-default}` expands to `default`, while `${FOO}` expands to an
+empty string.
+
 With `load_dotenv(override=False)`, the value of a variable is the first of the
 values defined in the following list:
 
