@@ -948,3 +948,24 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="requires POSIX permissions and a non-root user",
+)
+def test_unreadable_dotenv_is_ignored(tmp_path, monkeypatch):
+    parent = tmp_path / "parent"
+    child = parent / "child"
+    child.mkdir(parents=True)
+    (parent / ".env").write_text("A=parent\n")
+    denied = child / ".env"
+    denied.write_text("A=denied\n")
+    denied.chmod(0)
+    try:
+        monkeypatch.chdir(child)
+        assert dotenv.find_dotenv(usecwd=True) == str(parent / ".env")
+        assert dotenv.dotenv_values(str(denied)) == {}
+        assert dotenv.load_dotenv(str(denied)) is False
+    finally:
+        denied.chmod(0o600)

@@ -63,8 +63,19 @@ class DotEnv:
 
     @contextmanager
     def _get_stream(self) -> Iterator[IO[str]]:
+        stream: Optional[IO[str]] = None
         if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):
-            with open(self.dotenv_path, encoding=self.encoding) as stream:
+            try:
+                stream = open(self.dotenv_path, encoding=self.encoding)
+            except PermissionError:
+                if self.verbose:
+                    logger.info(
+                        "python-dotenv could not read configuration file %s: "
+                        "permission denied.",
+                        self.dotenv_path,
+                    )
+        if stream is not None:
+            with stream:
                 yield stream
         elif self.stream is not None:
             yield self.stream
@@ -419,7 +430,7 @@ def find_dotenv(
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
-        if _is_file_or_fifo(check_path):
+        if _is_file_or_fifo(check_path) and os.access(check_path, os.R_OK):
             return check_path
 
     if raise_error_if_not_found:
