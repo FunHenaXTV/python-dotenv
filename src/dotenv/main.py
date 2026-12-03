@@ -63,7 +63,11 @@ class DotEnv:
 
     @contextmanager
     def _get_stream(self) -> Iterator[IO[str]]:
-        if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):
+        if (
+            self.dotenv_path
+            and _is_file_or_fifo(self.dotenv_path)
+            and _is_readable(self.dotenv_path)
+        ):
             with open(self.dotenv_path, encoding=self.encoding) as stream:
                 yield stream
         elif self.stream is not None:
@@ -419,7 +423,7 @@ def find_dotenv(
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
-        if _is_file_or_fifo(check_path):
+        if _is_file_or_fifo(check_path) and _is_readable(check_path):
             return check_path
 
     if raise_error_if_not_found:
@@ -515,6 +519,18 @@ def dotenv_values(
         override=True,
         encoding=encoding,
     ).dict()
+
+
+def _is_readable(path: StrPath) -> bool:
+    """
+    Return True if the current process may read `path`.
+
+    An unreadable file is skipped with a warning that names only its path.
+    """
+    if os.access(path, os.R_OK):
+        return True
+    logger.warning("python-dotenv could not read %s: permission denied.", path)
+    return False
 
 
 def _is_file_or_fifo(path: StrPath) -> bool:
