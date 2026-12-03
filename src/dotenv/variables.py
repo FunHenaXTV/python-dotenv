@@ -63,8 +63,8 @@ class Variable(Atom):
 
     def resolve(self, env: Mapping[str, Optional[str]]) -> str:
         default = self.default if self.default is not None else ""
-        result = env.get(self.name, default)
-        return result if result is not None else ""
+        result = env.get(self.name)
+        return result if result is not None else default
 
 
 def parse_variables(value: str) -> Iterator[Atom]:
