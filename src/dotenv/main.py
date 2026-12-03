@@ -396,7 +396,16 @@ def find_dotenv(
             main = __import__("__main__", None, None, fromlist=["__file__"])
         except ModuleNotFoundError:
             return False
-        return not hasattr(main, "__file__")
+        if hasattr(main, "__file__"):
+            return False
+        # `__main__` has no `__file__` but the code calling us might be a real
+        # script file anyway (e.g. when embedded in another application such as
+        # LabVIEW), in which case we are not interactive.
+        frame = sys._getframe()
+        while frame.f_code.co_filename == __file__ and frame.f_back is not None:
+            frame = frame.f_back
+        caller_file = frame.f_globals.get("__file__")
+        return not (caller_file and os.path.exists(caller_file))
 
     def _is_debugger():
         return sys.gettrace() is not None

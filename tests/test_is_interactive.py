@@ -122,9 +122,11 @@ class TestIsInteractive:
         self._mock_main_import(monkeypatch, mock_main)
         self._setup_subdir_and_chdir(tmp_path, monkeypatch)
 
-        # When _is_interactive() returns True, find_dotenv should search from cwd
-        result = find_dotenv()
-        assert result == str(dotenv_path)
+        # When _is_interactive() returns True, find_dotenv should search from cwd.
+        # Call it from code that is not backed by a real file (like a REPL cell).
+        namespace = {"find_dotenv": find_dotenv}
+        exec(compile("result = find_dotenv()", "<stdin>", "exec"), namespace)
+        assert namespace["result"] == str(dotenv_path)
 
     def test_is_interactive_main_with_file(self, tmp_path, monkeypatch):
         """Test that _is_interactive returns False when __main__ has __file__ attribute."""

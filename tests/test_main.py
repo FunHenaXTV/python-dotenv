@@ -591,6 +591,26 @@ def test_find_dotenv_found(tmp_path):
     assert result == str(dotenv_path)
 
 
+def test_find_dotenv_main_without_file(tmp_path, monkeypatch):
+    script_dir = tmp_path / "script"
+    script_dir.mkdir()
+    (script_dir / ".env").write_text("a=x\n")
+    script = script_dir / "script.py"
+    script.write_text("import dotenv\nresult = dotenv.find_dotenv()\n")
+    other = tmp_path / "other"
+    other.mkdir()
+    monkeypatch.chdir(other)
+    monkeypatch.delattr(sys.modules["__main__"], "__file__", raising=False)
+    monkeypatch.setattr(sys, "gettrace", lambda: None)
+    monkeypatch.delattr(sys, "ps1", raising=False)
+    monkeypatch.delattr(sys, "ps2", raising=False)
+
+    namespace = {"__file__": str(script)}
+    exec(compile(script.read_text(), str(script), "exec"), namespace)
+
+    assert namespace["result"] == str(script_dir / ".env")
+
+
 def test_find_dotenv_expands_user(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
