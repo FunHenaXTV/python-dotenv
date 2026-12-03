@@ -12,6 +12,7 @@ environment variables. It helps in the development of applications following the
   - [Load configuration without altering the environment](#load-configuration-without-altering-the-environment)
   - [Parse configuration as a stream](#parse-configuration-as-a-stream)
   - [Load .env files in IPython](#load-env-files-in-ipython)
+  - [Use with pre-commit hooks](#use-with-pre-commit-hooks)
 - [Command-line Interface](#command-line-interface)
 - [File format](#file-format)
   - [Multiline values](#multiline-values)
@@ -144,6 +145,27 @@ Optional flags:
 Set `PYTHON_DOTENV_DISABLED=1` to disable `load_dotenv()` from loading .env
 files or streams. Useful when you can't modify third-party package calls or in
 production.
+
+### Use with pre-commit hooks
+
+To give a [pre-commit](https://pre-commit.com/) hook access to the variables in
+your `.env` file, install python-dotenv with the CLI extra as an additional
+dependency and wrap the hook's `entry` with `dotenv run --`:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: ...
+    rev: ...
+    hooks:
+      - id: ...
+        entry: dotenv run -- ...
+        additional_dependencies: ["python-dotenv[cli]"]
+```
+
+Replace the `...` placeholders with the values for your hook. The hook must use
+[`language: python`](https://pre-commit.com/#python) so that
+`additional_dependencies` is installed into its environment.
 
 ## Command-line Interface
 
