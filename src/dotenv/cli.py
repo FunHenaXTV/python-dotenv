@@ -116,7 +116,13 @@ def list_values(ctx: click.Context, output_format: str) -> None:
 @click.pass_context
 @click.argument("key", required=True)
 @click.argument("value", required=True)
-def set_value(ctx: click.Context, key: Any, value: Any) -> None:
+@click.option(
+    "--shell-compatible",
+    is_flag=True,
+    default=False,
+    help="Write values containing a single quote so a POSIX shell can source them.",
+)
+def set_value(ctx: click.Context, key: Any, value: Any, shell_compatible: bool) -> None:
     """
     Store the given key/value.
 
@@ -128,7 +134,12 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
     quote = ctx.obj["QUOTE"]
     export = ctx.obj["EXPORT"]
     try:
-        success, key, value = set_key(file, key, value, quote, export)
+        success, key, value = set_key(
+            file, key, value, quote, export, shell_compatible=shell_compatible
+        )
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(2)
     except OSError as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)

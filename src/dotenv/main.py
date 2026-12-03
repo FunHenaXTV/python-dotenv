@@ -229,11 +229,21 @@ def set_key(
     export: bool = False,
     encoding: Optional[str] = "utf-8",
     follow_symlinks: bool = False,
+    shell_compatible: bool = False,
 ) -> Tuple[Optional[bool], str, str]:
     """
     Adds or Updates a key/value to the given .env
 
     The target .env file is created if it doesn't exist.
+
+    By default a quoted value is written single-quoted with `\\` and `\'`
+    escaped, which python-dotenv reads back but a POSIX shell can't `source`
+    when the value contains a single quote. With `shell_compatible=True`, a
+    quoted value containing a single quote is written double-quoted without
+    escapes, which both python-dotenv and a POSIX shell read identically.
+    This requires that the value has no `"`, `\\`, `$` or backtick, otherwise
+    `ValueError` is raised. It has no effect on values without a single quote
+    or when no quoting is applied.
 
     This function doesn't follow symlinks by default, to avoid accidentally
     modifying a file at a potentially untrusted path. If you don't need this
@@ -250,7 +260,14 @@ def set_key(
         quote_mode == "auto" and not value_to_set.isalnum()
     )
 
-    if quote:
+    if quote and shell_compatible and "'" in value_to_set:
+        if any(c in value_to_set for c in '"\\$`'):
+            raise ValueError(
+                "Value can't be written in a form that is valid both for "
+                "python-dotenv and for a shell"
+            )
+        value_out = f'"{value_to_set}"'
+    elif quote:
         # The single-quoted-value parser decodes `\\` and `\'`, so both have to
         # be escaped here for the value to survive a write/read round-trip.
         # Backslashes first, otherwise the backslash added by the quote
