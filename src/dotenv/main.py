@@ -251,12 +251,17 @@ def set_key(
     )
 
     if quote:
-        # The single-quoted-value parser decodes `\\` and `\'`, so both have to
-        # be escaped here for the value to survive a write/read round-trip.
-        # Backslashes first, otherwise the backslash added by the quote
-        # escaping would be escaped in turn.
-        escaped = value_to_set.replace("\\", "\\\\").replace("'", "\\'")
-        value_out = f"'{escaped}'"
+        if "'" in value_to_set:
+            # `\'` inside single quotes is a syntax error in shells, so use
+            # double quotes, where shells and our parser both decode `\\` and
+            # `\"`. Backslashes first, so added backslashes aren't re-escaped.
+            escaped = value_to_set.replace("\\", "\\\\").replace('"', '\\"')
+            value_out = f'"{escaped}"'
+        else:
+            # The single-quoted-value parser decodes `\\`, so escape it for
+            # the value to survive a write/read round-trip.
+            escaped = value_to_set.replace("\\", "\\\\")
+            value_out = f"'{escaped}'"
     else:
         value_out = value_to_set
     if export:
