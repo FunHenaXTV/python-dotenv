@@ -412,10 +412,18 @@ def find_dotenv(
         while frame.f_code.co_filename == current_file or not os.path.exists(
             frame.f_code.co_filename
         ):
-            assert frame.f_back is not None
+            if frame.f_back is None:
+                break
             frame = frame.f_back
-        frame_filename = frame.f_code.co_filename
-        path = os.path.dirname(os.path.abspath(frame_filename))
+
+        if frame.f_code.co_filename == current_file or not os.path.exists(
+            frame.f_code.co_filename
+        ):
+            # No caller with a real source file (e.g. code run via exec or
+            # from a zipped module): fall back to the working directory.
+            path = os.getcwd()
+        else:
+            path = os.path.dirname(os.path.abspath(frame.f_code.co_filename))
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
