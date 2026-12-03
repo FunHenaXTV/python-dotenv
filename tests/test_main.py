@@ -948,3 +948,13 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_dotenv_values_returns_plain_dict(tmp_path):
+    dotenv_path = tmp_path / ".env"
+    dotenv_path.write_text("B=1\nA=2\n")
+
+    for interpolate in (True, False):
+        values = dotenv.dotenv_values(dotenv_path, interpolate=interpolate)
+        assert type(values) is dict
+        assert list(values.items()) == [("B", "1"), ("A", "2")]
