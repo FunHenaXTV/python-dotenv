@@ -477,3 +477,38 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize("key", ["PATH", "Path", "path"])
+def test_run_command_windows_normalizes_env_names(monkeypatch, tmp_path, key):
+    """
+    Check that on Windows, names from `.env` differing only by case override the
+    inherited variable (#761).
+    """
+    from dotenv import cli
+
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "probe.exe").write_text("")
+    captured = {}
+
+    class FakePopen:
+        returncode = 0
+
+        def __init__(self, command, executable=None, env=None, **kwargs):
+            captured["executable"] = executable
+            captured["env"] = env
+
+        def communicate(self):
+            return None, None
+
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    monkeypatch.setattr(cli, "Popen", FakePopen, raising=False)
+    monkeypatch.setattr(cli.shutil, "which", lambda cmd, path=None: path)
+    monkeypatch.setattr(cli.os, "environ", {"PATH": "inherited"})
+
+    with pytest.raises(SystemExit):
+        cli.run_command(["probe"], {key: str(tools)})
+
+    assert captured["executable"] == str(tools)
+    assert captured["env"] == {"PATH": str(tools)}
