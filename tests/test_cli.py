@@ -381,6 +381,30 @@ def test_run_with_path_from_env_file(tmp_path):
     check_process(result, exit_code=0, stdout="x\n")
 
 
+@pytest.mark.parametrize("key", ["PATH", "Path", "path"])
+@pytest.mark.parametrize("override", [True, False])
+def test_run_path_key_case(tmp_path, key, override):
+    """
+    Check that the case of `PATH` in the .env file only matters on POSIX, where
+    environment names are case-sensitive.
+    """
+
+    bin_dir = tmp_path / "dotenv-bin"
+    bin_dir.mkdir()
+    make_command(directory=bin_dir, name="dotenv-test-command", output="x")
+    (tmp_path / ".env").write_text(f"{key}={bin_dir}{os.pathsep}${{PATH}}")
+    flag = "--override" if override else "--no-override"
+
+    result = run_dotenv(["run", flag, "dotenv-test-command"], cwd=tmp_path)
+
+    # With `--no-override` the inherited `PATH` wins, whatever the key's case.
+    found = override and (key == "PATH" or sys.platform == "win32")
+    if found:
+        check_process(result, exit_code=0, stdout="x\n")
+    else:
+        check_process(result, exit_code=1)
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific lookup")
 def test_run_python_uses_path_on_windows(dotenv_path, tmp_path):
     """
