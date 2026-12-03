@@ -145,6 +145,27 @@ Set `PYTHON_DOTENV_DISABLED=1` to disable `load_dotenv()` from loading .env
 files or streams. Useful when you can't modify third-party package calls or in
 production.
 
+### Use with pre-commit hooks
+
+For hooks that use [`language: python`](https://pre-commit.com/#python), you can
+add python-dotenv as an
+[additional dependency](https://pre-commit.com/#config-additional_dependencies)
+and wrap the hook's `entry` with `dotenv run`, so the hook sees the variables
+defined in your `.env` file:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: ...
+    rev: ...
+    hooks:
+      - id: ...
+        entry: dotenv run -- ...
+        additional_dependencies: ["python-dotenv[cli]"]
+```
+
+Replace the `...` with the values of the hook you want to use.
+
 ## Command-line Interface
 
 A CLI interface `dotenv` is also included, which helps you manipulate the `.env`
