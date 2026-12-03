@@ -232,6 +232,10 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+The `${name:-default}` form follows POSIX: the default is used when `name` is
+unset or empty. For example, with `B=` in the file, `A=${B:-d}` gives `A=d`,
+while `A=${B}` gives an empty string.
+
 ## Related Projects
 
 - [environs](https://github.com/sloria/environs)
