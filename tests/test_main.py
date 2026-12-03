@@ -948,3 +948,19 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+@pytest.mark.parametrize("interpolate", [True, False])
+def test_dotenv_values_returns_plain_dict_in_file_order(dotenv_path, interpolate):
+    dotenv_path.write_text("b=1\na=2\nc=3\n")
+
+    result = dotenv.dotenv_values(dotenv_path, interpolate=interpolate)
+
+    assert type(result) is dict
+    assert list(result) == ["b", "a", "c"]
+
+
+def test_dotenv_values_plain_dict_without_options(dotenv_path):
+    dotenv_path.write_text("a=b")
+
+    assert type(dotenv.main.DotEnv(dotenv_path).dict()) is dict
