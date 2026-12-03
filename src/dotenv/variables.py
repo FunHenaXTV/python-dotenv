@@ -4,6 +4,8 @@ from typing import Iterator, Mapping, Optional, Pattern
 
 _posix_variable: Pattern[str] = re.compile(
     r"""
+    (?P<escaped>\\\$)(?=\{)
+    |
     \$\{
         (?P<name>[^\}:]*)
         (?::-
@@ -72,12 +74,18 @@ def parse_variables(value: str) -> Iterator[Atom]:
 
     for match in _posix_variable.finditer(value):
         (start, end) = match.span()
-        name = match["name"]
-        default = match["default"]
 
         if start > cursor:
             yield Literal(value=value[cursor:start])
 
+        if match["escaped"]:
+            # `\${` is an escaped, literal `${`.
+            yield Literal(value="$")
+            cursor = end
+            continue
+
+        name = match["name"]
+        default = match["default"]
         yield Variable(name=name, default=default)
         cursor = end
 

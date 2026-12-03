@@ -33,3 +33,19 @@ def test_parse_variables(value, expected):
     result = parse_variables(value)
 
     assert list(result) == expected
+
+
+def test_parse_escaped_variable():
+    assert list(parse_variables(r"a\${B}c")) == [
+        Literal("a"),
+        Literal("$"),
+        Literal("{B}c"),
+    ]
+
+
+def test_escaped_variable_not_expanded(tmp_path):
+    from dotenv import dotenv_values
+
+    f = tmp_path / ".env"
+    f.write_text("B=x\nA=\\${B}\nC=\"\\${B}\"\nD='\\${B}'\nE=${B}\n")
+    assert dotenv_values(f) == {"B": "x", "A": "${B}", "C": "${B}", "D": "${B}", "E": "x"}
