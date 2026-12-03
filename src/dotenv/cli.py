@@ -233,12 +233,22 @@ def run_command(command: List[str], env: Dict[str, str]) -> None:
     # copy the current environment variables and add the vales from
     # `env`
     cmd_env = os.environ.copy()
-    cmd_env.update(env)
+    if sys.platform == "win32":
+        # Windows names are case-insensitive: drop inherited names that differ
+        # only by case so that `Path` in `env` replaces `PATH`.
+        for key, value in env.items():
+            folded = key.upper()
+            for existing in [k for k in cmd_env if k.upper() == folded]:
+                del cmd_env[existing]
+            cmd_env[key] = value
+    else:
+        cmd_env.update(env)
 
     if sys.platform == "win32":
         # Resolve the command as suggested in Python's docs
         # (https://docs.python.org/3/library/subprocess.html#popen-constructor).
-        executable = shutil.which(command[0], path=cmd_env.get("PATH"))
+        search_path = next((v for k, v in cmd_env.items() if k.upper() == "PATH"), None)
+        executable = shutil.which(command[0], path=search_path)
         try:
             # `execvpe` on Windows returns control immediately.
             p = Popen(
